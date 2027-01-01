@@ -140,7 +140,49 @@ let state={area:'SEA',weapon:'NAVAL CANNONS',unlocked:['NAVAL CANNONS','TANK WEA
 let audioCtx=null;
 function audioReady(){if(!state.soundOn)return null;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!audioCtx)audioCtx=new AC();if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx}catch(_){return null}}
 function tone(freq,duration,type='square',volume=.035,slide=0,delay=0){const ac=audioReady();if(!ac)return;const start=ac.currentTime+delay;const osc=ac.createOscillator(),gain=ac.createGain();osc.type=type;osc.frequency.setValueAtTime(Math.max(35,freq),start);if(slide)osc.frequency.exponentialRampToValueAtTime(Math.max(35,freq+slide),start+duration);gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(volume,start+.008);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);osc.connect(gain);gain.connect(ac.destination);osc.start(start);osc.stop(start+duration+.02)}
-function sfx(name){if(!state.soundOn)return;switch(name){case'ui':tone(620,.045,'square',.018,90);break;case'shoot':tone(state.area==='SEA'||state.area==='WATER'?150:260,.09,'square',.035,-80);tone(90,.07,'triangle',.018,-25,.025);break;case'hit':tone(190,.12,'square',.05,-110);tone(95,.15,'triangle',.03,-40,.045);break;case'crash':tone(115,.32,'sawtooth',.07,-75);tone(62,.48,'triangle',.065,-25,.035);tone(430,.08,'square',.025,-320,.02);break;case'deploy':tone(330,.08,'square',.03,120);tone(500,.1,'square',.03,170,.09);break;case'win':tone(392,.12,'square',.035);tone(523,.12,'square',.035,0,.13);tone(659,.18,'square',.04,0,.26);tone(784,.28,'square',.04,0,.44);break;case'lose':tone(330,.18,'triangle',.04,-75);tone(240,.22,'triangle',.04,-80,.18);tone(150,.35,'triangle',.045,-60,.4);break;}}
+function noiseBurst(duration,volume,cutoff,delay=0){
+ const ac=audioReady();if(!ac)return;
+ const start=ac.currentTime+delay,frames=Math.max(1,Math.floor(ac.sampleRate*duration)),buffer=ac.createBuffer(1,frames,ac.sampleRate),data=buffer.getChannelData(0);
+ for(let i=0;i<frames;i++){const fade=1-i/frames;data[i]=(Math.random()*2-1)*fade*fade}
+ const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),gain=ac.createGain();
+ src.buffer=buffer;filter.type='lowpass';filter.frequency.setValueAtTime(cutoff,start);filter.Q.value=.7;
+ gain.gain.setValueAtTime(.0001,start);gain.gain.linearRampToValueAtTime(volume,start+.006);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+ src.connect(filter);filter.connect(gain);gain.connect(ac.destination);src.start(start);src.stop(start+duration+.015)
+}
+function sfx(name){
+ if(!state.soundOn)return;
+ switch(name){
+ case'ui':tone(620,.045,'square',.018,90);break;
+ case'shoot':
+  // Stylized cinematic game-fire sound: sharp report, low body and short outdoor-style tail.
+  noiseBurst(.075,.085,state.area==='SEA'||state.area==='WATER'?950:1550);
+  tone(state.area==='SEA'||state.area==='WATER'?105:175,.19,'sawtooth',.055,-82);
+  tone(58,.22,'triangle',.07,-28,.018);
+  noiseBurst(.16,.025,520,.045);
+  tone(245,.055,'square',.012,-145,.025);
+  break;
+ case'hit':
+  // Impact cue is fired exactly when the projectile registers a hit.
+  noiseBurst(.12,.09,1250);
+  tone(145,.26,'sawtooth',.065,-105);
+  tone(54,.34,'triangle',.085,-25,.012);
+  noiseBurst(.32,.045,430,.055);
+  tone(310,.065,'square',.014,-240,.02);
+  break;
+ case'crash':
+  // Layered cinematic explosion: initial crack, deep thump, debris and a soft rumbling tail.
+  noiseBurst(.22,.14,1800);
+  tone(88,.62,'sawtooth',.095,-62);
+  tone(43,.78,'triangle',.12,-20,.018);
+  noiseBurst(.58,.09,620,.055);
+  noiseBurst(.8,.035,260,.16);
+  tone(235,.11,'square',.018,-180,.035);
+  break;
+ case'deploy':tone(330,.08,'square',.03,120);tone(500,.1,'square',.03,170,.09);break;
+ case'win':tone(392,.12,'square',.035);tone(523,.12,'square',.035,0,.13);tone(659,.18,'square',.04,0,.26);tone(784,.28,'square',.04,0,.44);break;
+ case'lose':tone(330,.18,'triangle',.04,-75);tone(240,.22,'triangle',.04,-80,.18);tone(150,.35,'triangle',.045,-60,.4);break;
+ }
+}
 function toggleSound(){state.soundOn=!state.soundOn;storage.setItem('greenBattlesSound',state.soundOn?'on':'off');if(state.soundOn){sfx('ui')}const b=screen.querySelector('[data-action="toggle-sound"]');if(b)b.textContent='SOUND: '+(state.soundOn?'ON':'OFF');}
 let musicTimer=null,musicStep=0;
 const musicLead=[392,0,392,523,587,0,523,440,392,0,330,392,440,0,294,330,392,0,440,523,587,0,659,587,523,0,440,392,330,0,294,330,392,0,392,523,659,0,587,523,440,0,392,440,523,0,440,392,330,0,392,440,523,0,587,523,440,0,392,330,294,0,330,392];
