@@ -48,8 +48,8 @@ h1,.hero h2,.panel h3,.purchase-dialog h2{text-shadow:2px 2px 0 #071007,4px 4px 
 (function(){
 const memoryStorage=Object.create(null);
 const storage={
- getItem(key){try{return window.storage.getItem(key)}catch(error){return Object.prototype.hasOwnProperty.call(memoryStorage,key)?memoryStorage[key]:null}},
- setItem(key,value){memoryStorage[key]=String(value);try{window.storage.setItem(key,String(value))}catch(error){}}
+ getItem(key){try{return window.localStorage.getItem(key)}catch(error){return Object.prototype.hasOwnProperty.call(memoryStorage,key)?memoryStorage[key]:null}},
+ setItem(key,value){memoryStorage[key]=String(value);try{window.localStorage.setItem(key,String(value))}catch(error){}}
 };
 const screen=document.getElementById('screen');
 const COIN_KEY='greenWarsCoins';
