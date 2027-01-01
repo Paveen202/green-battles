@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" shape-rendering="crispEdges">
+<rect width="512" height="512" fill="#0f380f"/>
+<rect x="14" y="14" width="484" height="484" fill="none" stroke="#8bac0f" stroke-width="12"/>
+<rect x="28" y="28" width="456" height="456" fill="none" stroke="#306230" stroke-width="6"/>
+<g fill="#d7e8a4"><rect x="150" y="65" width="212" height="24"/><rect x="180" y="42" width="130" height="23"/><rect x="276" y="32" width="86" height="10"/><rect x="128" y="89" width="256" height="25"/><rect x="146" y="114" width="42" height="16"/><rect x="206" y="114" width="42" height="16"/><rect x="266" y="114" width="42" height="16"/><rect x="326" y="114" width="42" height="16"/></g>
+<text x="256" y="220" text-anchor="middle" font-family="monospace" font-size="49" font-weight="900" letter-spacing="1" fill="#9bbc0f">GREEN</text>
+<text x="256" y="282" text-anchor="middle" font-family="monospace" font-size="66" font-weight="900" letter-spacing="1" fill="#d7e8a4">BATTLES</text>
+<g fill="#8bac0f"><path d="M88 330h336l-42 36H130z"/><rect x="148" y="313" width="216" height="17"/><rect x="196" y="294" width="120" height="19"/><rect x="232" y="278" width="8" height="16"/><rect x="176" y="305" width="25" height="8"/><rect x="310" y="305" width="25" height="8"/></g>
+<g fill="#306230"><rect x="148" y="341" width="36" height="7"/><rect x="202" y="341" width="36" height="7"/><rect x="256" y="341" width="36" height="7"/><rect x="310" y="341" width="36" height="7"/></g>
+<text x="256" y="424" text-anchor="middle" font-family="monospace" font-size="21" font-weight="bold" letter-spacing="4" fill="#9bbc0f">RETRO COMMAND</text>
+</svg>
