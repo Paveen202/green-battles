@@ -343,10 +343,6 @@ ctx.fillStyle='#0f380f';ctx.fillRect(0,0,640,390);
 for(let y=8;y<390;y+=22)for(let x=((Math.floor(y/22)%2)*10);x<640;x+=30){ctx.fillStyle=((x+y)%3===0)?'#306230':'#1d512b';ctx.fillRect(x,y,12,2);ctx.fillRect(x+4,y-3,2,8)}
 if(state.area==='LAND'){ctx.fillStyle='#306230';for(let i=0;i<9;i++){ctx.fillRect((i*83)%640,(i*47)%390,25,4)}}
 else {ctx.fillStyle='#8bac0f';for(let i=0;i<5;i++){ctx.fillRect(510+i*20,12+i*8,13,2)}}
-if(state.area==='SEA'||state.area==='WATER'){
-// carrier sprite in the original palette
-ctx.fillStyle='#d7e8a4';ctx.fillRect(18,30,82,15);ctx.fillRect(32,24,40,6);ctx.fillStyle='#0f380f';ctx.fillRect(38,34,9,4);ctx.fillRect(57,34,9,4);
-}
 }
 function fire(){
 if(!state.running||state.paused||state.gameOver)return;
