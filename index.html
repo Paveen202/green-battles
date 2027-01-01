@@ -136,22 +136,32 @@ const weapons=[
  {name:"STRATOSPHERE LANCE",cost:55,kind:"missile"},
  {name:"SKYWARD GUARD",cost:50,kind:"shield"}
 ];
-let state={area:'SEA',weapon:'NAVAL CANNONS',unlocked:['NAVAL CANNONS','TANK WEAPONS','AIR WEAPONS'],coins:Number(storage.getItem(COIN_KEY)||0),running:false,keys:{},player:{x:100,y:195,hp:100},enemies:[],shots:[],effects:[],score:0,wave:1,last:0,spawnedPlanes:0,spawnedSubs:0,spawnedHelis:0,paused:false,gameOver:false,won:false,pendingPurchase:null,pendingVehicle:null,ownedVehicles:JSON.parse(storage.getItem(VEHICLE_KEY)||'[]'),selectedVehicle:'tank',selectedVehicles:JSON.parse(storage.getItem('greenWarsSelectedVehicles')||'{"LAND":"tank","SEA":"ship","WATER":"ship","AIR":"jet"}'),collisionAt:0,collisionX:0,collisionY:0,vehicleSlots:[],activeVehicleIndex:0,vehicleAmmo:[],maxVehicleAmmo:20,soundOn:storage.getItem('greenBattlesSound')!=='off',musicOn:storage.getItem('greenBattlesMusic')==='on'};
+let state={area:'SEA',weapon:'NAVAL CANNONS',unlocked:['NAVAL CANNONS','TANK WEAPONS','AIR WEAPONS'],coins:Number(storage.getItem(COIN_KEY)||0),running:false,keys:{},player:{x:100,y:195,hp:100},enemies:[],shots:[],effects:[],score:0,wave:1,last:0,spawnedPlanes:0,spawnedSubs:0,spawnedHelis:0,paused:false,gameOver:false,won:false,pendingPurchase:null,pendingVehicle:null,ownedVehicles:JSON.parse(storage.getItem(VEHICLE_KEY)||'[]'),selectedVehicle:'tank',selectedVehicles:JSON.parse(storage.getItem('greenWarsSelectedVehicles')||'{"LAND":"tank","SEA":"ship","WATER":"ship","AIR":"jet"}'),collisionAt:0,collisionX:0,collisionY:0,vehicleSlots:[],activeVehicleIndex:0,vehicleAmmo:[],maxVehicleAmmo:20,soundOn:storage.getItem('greenBattlesSound')!=='off',musicOn:storage.getItem('greenBattlesMusicV2')==='on'};
 let audioCtx=null;
 function audioReady(){if(!state.soundOn)return null;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!audioCtx)audioCtx=new AC();if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx}catch(_){return null}}
 function tone(freq,duration,type='square',volume=.035,slide=0,delay=0){const ac=audioReady();if(!ac)return;const start=ac.currentTime+delay;const osc=ac.createOscillator(),gain=ac.createGain();osc.type=type;osc.frequency.setValueAtTime(Math.max(35,freq),start);if(slide)osc.frequency.exponentialRampToValueAtTime(Math.max(35,freq+slide),start+duration);gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(volume,start+.008);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);osc.connect(gain);gain.connect(ac.destination);osc.start(start);osc.stop(start+duration+.02)}
 function sfx(name){if(!state.soundOn)return;switch(name){case'ui':tone(620,.045,'square',.018,90);break;case'shoot':tone(state.area==='SEA'||state.area==='WATER'?150:260,.09,'square',.035,-80);tone(90,.07,'triangle',.018,-25,.025);break;case'hit':tone(190,.12,'square',.05,-110);tone(95,.15,'triangle',.03,-40,.045);break;case'crash':tone(115,.32,'sawtooth',.07,-75);tone(62,.48,'triangle',.065,-25,.035);tone(430,.08,'square',.025,-320,.02);break;case'deploy':tone(330,.08,'square',.03,120);tone(500,.1,'square',.03,170,.09);break;case'win':tone(392,.12,'square',.035);tone(523,.12,'square',.035,0,.13);tone(659,.18,'square',.04,0,.26);tone(784,.28,'square',.04,0,.44);break;case'lose':tone(330,.18,'triangle',.04,-75);tone(240,.22,'triangle',.04,-80,.18);tone(150,.35,'triangle',.045,-60,.4);break;}}
 function toggleSound(){state.soundOn=!state.soundOn;storage.setItem('greenBattlesSound',state.soundOn?'on':'off');if(state.soundOn){sfx('ui')}const b=screen.querySelector('[data-action="toggle-sound"]');if(b)b.textContent='SOUND: '+(state.soundOn?'ON':'OFF');}
 let musicTimer=null,musicStep=0;
-const musicNotes=[196,0,196,247,294,0,247,220,196,0,165,196,220,0,147,165,196,0,220,247,294,0,247,220,196,0,147,165,196,0,165,147];
+const musicLead=[392,0,392,523,587,0,523,440,392,0,330,392,440,0,294,330,392,0,440,523,587,0,659,587,523,0,440,392,330,0,294,330,392,0,392,523,659,0,587,523,440,0,392,440,523,0,440,392,330,0,392,440,523,0,587,523,440,0,392,330,294,0,330,392];
+const musicBass=[98,0,98,0,110,0,110,0,82,0,82,0,73,0,73,0,98,0,98,0,130,0,130,0,110,0,110,0,73,0,73,0];
 function stopMusic(){if(musicTimer!==null){clearInterval(musicTimer);musicTimer=null}musicStep=0}
 function startMusic(){
  if(!state.musicOn||!state.soundOn||state.inBattle||musicTimer!==null)return;
  if(!audioReady())return;
- const playStep=()=>{if(!state.musicOn||!state.soundOn||state.inBattle){stopMusic();return}const n=musicNotes[musicStep%musicNotes.length];if(n){tone(n,.13,'square',.022);if(musicStep%4===0)tone(n/2,.18,'triangle',.018)}if(musicStep%8===4)tone(98,.09,'square',.012);musicStep++};
- playStep();musicTimer=setInterval(playStep,175);
+ const playStep=()=>{
+  if(!state.musicOn||!state.soundOn||state.inBattle){stopMusic();return}
+  const i=musicStep%musicLead.length, n=musicLead[i], bass=musicBass[Math.floor(i/2)%musicBass.length];
+  if(n)tone(n,.19,'square',.023);
+  if(i%2===0&&bass)tone(bass,.32,'triangle',.032);
+  if(i%8===0){tone(65,.12,'sawtooth',.022,-38);tone(130,.07,'triangle',.014,-70,.015)}
+  if(i%8===4){tone(185,.07,'square',.012,-95);tone(92,.09,'triangle',.014,-35,.025)}
+  if(i%4===2){const chord=[196,247,294,247][Math.floor(i/4)%4];tone(chord,.11,'triangle',.009)}
+  musicStep++;
+ };
+ playStep();musicTimer=setInterval(playStep,150);
 }
-function toggleMusic(){state.musicOn=!state.musicOn;storage.setItem('greenBattlesMusic',state.musicOn?'on':'off');if(state.musicOn){startMusic()}else{stopMusic()}const b=screen.querySelector('[data-action="toggle-music"]');if(b)b.textContent='WAR MUSIC: '+(state.musicOn?'ON':'OFF');}
+function toggleMusic(){state.musicOn=!state.musicOn;storage.setItem('greenBattlesMusicV2',state.musicOn?'on':'off');if(state.musicOn){startMusic()}else{stopMusic()}const b=screen.querySelector('[data-action="toggle-music"]');if(b)b.textContent='WAR MUSIC: '+(state.musicOn?'ON':'OFF');}
 
 const palette={dark:'#0f380f',mid:'#306230',light:'#8bac0f',pale:'#9bbc0f',paper:'#d7e8a4'};
 function btn(label,action,secondary){return '<button class="btn '+(secondary?'secondary':'')+'" data-action="'+action+'">'+label+'</button>'}
