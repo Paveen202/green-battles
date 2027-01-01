@@ -10,7 +10,7 @@
 <meta property="og:description" content="The official GREEN BATTLES retro pixel-art game.">
 <meta property="og:image" content="green-battles-logo.svg">
 <link rel="icon" type="image/svg+xml" href="green-battles-logo.svg">
-<link rel="apple-touch-icon" href="green-battles-logo.svg">
+<link rel="apple-touch-icon" href="green-battles-icon.svg">
 <style>
 :root{--dark:#0f380f;--mid:#306230;--light:#8bac0f;--pale:#9bbc0f;--paper:#d7e8a4}
 *{box-sizing:border-box}body{margin:0;background:#0b160d;color:var(--paper);font-family:monospace;display:flex;justify-content:center;min-height:100vh;padding:14px;background-image:radial-gradient(#19361b 1px,transparent 1px);background-size:5px 5px}
@@ -346,13 +346,33 @@ else if(act.startsWith('buy-')){state.coins=Number(localStorage.getItem(COIN_KEY
 else if(act.startsWith('vehicle-buy-')){state.coins=Number(localStorage.getItem(COIN_KEY)||state.coins||0);let type=act.slice('vehicle-buy-'.length),v=VEHICLES.find(v=>v.type===type);if(v&&state.coins>=v.cost){state.pendingVehicle=type;screen.insertAdjacentHTML('beforeend','<div class="purchase-overlay" role="dialog" aria-modal="true"><div class="purchase-dialog"><div class="sub">DMG-01 // '+v.area+' GARAGE</div><h2>GREEN BATTLES</h2><p>CONFIRM VEHICLE PURCHASE?</p><div class="purchase-name">'+v.name+'</div><div class="cost">COST: '+v.cost+' COINS ◉</div><p>QUANTITY: EXACTLY 1 VEHICLE</p><p>Add one '+v.name+' to your '+v.area+' fleet?</p><div class="purchase-actions">'+btn('BUY 1 VEHICLE','confirm-vehicle')+btn('CANCEL','cancel-purchase',true)+'</div></div></div>')}else{message('NOT ENOUGH COINS FOR '+(v?v.name:type))}}else if(act.startsWith('vehicle-select-')){let type=act.slice('vehicle-select-'.length),v=VEHICLES.find(v=>v.type===type);if(v&&v.area===state.area&&state.ownedVehicles.includes(v.name)){state.selectedVehicles[state.area]=type;if(state.area==='LAND')state.selectedVehicle=type;localStorage.setItem('greenWarsSelectedVehicles',JSON.stringify(state.selectedVehicles));weaponsMenu(false)}}
 else if(act==='back-weapons')areaMenu();else if(act==='start')begin();else if(act==='rematch')begin();else if(act==='fire'){/* continuous fire is handled while held */}else if(act==='change-vehicle')changeVehicle();else if(act==='planes')deploy('jet');else if(act==='subs')deploy('sub');else if(act==='helis')deploy('heli');else if(act==='battle-weapons'){state.paused=true;weaponsMenu(true)}else if(act==='pause'){state.paused=!state.paused;a.textContent=state.paused?'RESUME':'PAUSE';}
 }
-let kb=e.target.closest('[data-key]');if(kb){state.keys[kb.dataset.key]=true;setTimeout(()=>state.keys[kb.dataset.key]=false,160)}
+
 });
 window.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if((e.key==='v'||e.key==='V')&&!e.repeat){changeVehicle();return}state.keys[e.key===' '?' ':e.key]=true;/* SPACE repeats through the battle loop while held */});
 window.addEventListener('keyup',e=>{state.keys[e.key]=false});
 // Hold FIRE on touch or mouse; hold SPACE on keyboard for continuous fire.
 screen.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-action="fire"]');if(!b)return;e.preventDefault();state.fireHeld=true;fire();state.lastAutoFire=performance.now();if(b.setPointerCapture&&e.pointerId!==undefined){try{b.setPointerCapture(e.pointerId)}catch(_){}}});
-const releaseFire=()=>{state.fireHeld=false};screen.addEventListener('pointerup',releaseFire);screen.addEventListener('pointercancel',releaseFire);screen.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')releaseFire()});
+const releaseFire=()=>{state.fireHeld=false};screen.addEventListener('pointerup',releaseFire);screen.addEventListener('pointercancel',releaseFire);
+// iPad/touch controls: hold a direction button for continuous movement; swipe the battle field to move one step.
+let directionPointer=null;
+screen.addEventListener('pointerdown',e=>{
+ const keyButton=e.target.closest('[data-key]');
+ if(keyButton){e.preventDefault();const key=keyButton.dataset.key;state.keys[key]=true;directionPointer={id:e.pointerId,key:key};try{keyButton.setPointerCapture(e.pointerId)}catch(_){}return;}
+ if(e.target.closest('[data-action]'))return;
+ const canvas=e.target.closest('#sea');if(canvas){directionPointer={id:e.pointerId,x:e.clientX,y:e.clientY,canvas:true};}
+});
+const releaseDirection=e=>{
+ if(!directionPointer||e.pointerId!==directionPointer.id)return;
+ if(directionPointer.key)state.keys[directionPointer.key]=false;
+ else if(directionPointer.canvas){
+  const dx=e.clientX-directionPointer.x,dy=e.clientY-directionPointer.y;
+  if(Math.hypot(dx,dy)>18){const key=Math.abs(dx)>Math.abs(dy)?(dx<0?'ArrowLeft':'ArrowRight'):(dy<0?'ArrowUp':'ArrowDown');state.keys[key]=true;setTimeout(()=>state.keys[key]=false,240);}
+ }
+ directionPointer=null;
+};
+screen.addEventListener('pointerup',releaseDirection);
+screen.addEventListener('pointercancel',releaseDirection);
+screen.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')releaseFire()});
 menu();
 })();
 </script></body></html>
