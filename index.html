@@ -282,7 +282,7 @@ if(state.area==='SEA'||state.area==='WATER'){
  deployment=btn('PLANES','planes',true)+btn('HELICOPTERS','helis',true);
 }
 let domainHint=state.area==='LAND'?'LAND BATTLE: TANKS AND TANK WEAPONS ONLY.':state.area==='AIR'?'AIR BATTLE: FIGHTER JETS AND HELICOPTERS.': 'NAVAL BATTLE: SHIPS, SUBMARINES AND CARRIER SUPPORT.';
-screen.innerHTML='<div class="hud"><span>'+state.area+' THEATRE</span><span>HULL <b id="hp">100</b>% · SCORE <b id="score">0</b> · AMMO <b id="ammo">'+(state.vehicleAmmo[state.activeVehicleIndex]??state.maxVehicleAmmo)+'</b> · COINS <b id="coins">'+state.coins+'</b> ◉</span></div><div class="canvasbox"><canvas id="sea" width="640" height="390"></canvas></div><div class="controls"><div class="dpad"><span></span><button class="btn secondary" data-key="ArrowUp">▲</button><span></span><button class="btn secondary" data-key="ArrowLeft">◀</button><button class="btn secondary" data-key="ArrowDown">▼</button><button class="btn secondary" data-key="ArrowRight">▶</button></div><div style="flex:1;min-width:180px"><p class="help">Move with WASD / arrows. SPACE or FIRE attacks. '+domainHint+' Avoid enemy vehicles.</p>'+btn('FIRE','fire')+btn('CONTINUOUS FIRE: '+(state.autoFireOn?'ON':'OFF'),'toggle-auto-fire',true)+deployment+(ownedVehicleInstances(state.area).length>=2?btn('CHANGE VEHICLE [V]','change-vehicle',true):'')+btn('CHANGE WEAPON','battle-weapons',true)+btn('PAUSE','pause',true)+btn('SOUND: '+(state.soundOn?'ON':'OFF'),'toggle-sound',true)+btn('MAIN MENU','menu',true)+'</div></div><div class="status" id="arcstatus">MISSION ACTIVE — DESTROY THE ENEMY UNITS. COLLISIONS ARE DEADLY.</div>';
+screen.innerHTML='<div class="hud"><span>'+state.area+' THEATRE</span><span>HULL <b id="hp">100</b>% · SCORE <b id="score">0</b> · AMMO <b id="ammo">∞</b> · COINS <b id="coins">'+state.coins+'</b> ◉</span></div><div class="canvasbox"><canvas id="sea" width="640" height="390"></canvas></div><div class="controls"><div class="dpad"><span></span><button class="btn secondary" data-key="ArrowUp">▲</button><span></span><button class="btn secondary" data-key="ArrowLeft">◀</button><button class="btn secondary" data-key="ArrowDown">▼</button><button class="btn secondary" data-key="ArrowRight">▶</button></div><div style="flex:1;min-width:180px"><p class="help">Move with WASD / arrows. SPACE or FIRE attacks. '+domainHint+' Avoid enemy vehicles.</p>'+btn('FIRE','fire')+btn('CONTINUOUS FIRE: '+(state.autoFireOn?'ON':'OFF'),'toggle-auto-fire',true)+deployment+(ownedVehicleInstances(state.area).length>=2?btn('CHANGE VEHICLE [V]','change-vehicle',true):'')+btn('CHANGE WEAPON','battle-weapons',true)+btn('PAUSE','pause',true)+btn('SOUND: '+(state.soundOn?'ON':'OFF'),'toggle-sound',true)+btn('MAIN MENU','menu',true)+'</div></div><div class="status" id="arcstatus">MISSION ACTIVE — DESTROY THE ENEMY UNITS. COLLISIONS ARE DEADLY.</div>';
 }
 function drawPixelVehicle(ctx,type,x,y,enemy){
 ctx.save();ctx.translate(Math.round(x),Math.round(y));
@@ -353,11 +353,11 @@ if(!state.running||state.paused||state.gameOver)return;
 let kind=weapons.find(w=>w.name===state.weapon)?.kind||'shot';
 if(kind==='shield'){sfx('deploy');state.player.hp=Math.min(100,state.player.hp+20);let el=document.getElementById('arcstatus');if(el)el.textContent='DEFENSIVE SHIELD ACTIVATED — HULL REINFORCED.';return}
 const ammo=state.vehicleAmmo[state.activeVehicleIndex]??state.maxVehicleAmmo;
-if(ammo<=0){message('OUT OF AMMO! PRESS V OR TAP CHANGE VEHICLE TO SWITCH TO ANOTHER VEHICLE.');return}
-state.vehicleAmmo[state.activeVehicleIndex]=ammo-1;
-const ammoEl=document.getElementById('ammo');if(ammoEl)ammoEl.textContent=state.vehicleAmmo[state.activeVehicleIndex];
+// Infinite ammo: never block firing or decrement the vehicle's ammo.
+state.vehicleAmmo[state.activeVehicleIndex]=state.maxVehicleAmmo;
+const ammoEl=document.getElementById('ammo');if(ammoEl)ammoEl.textContent='∞';
 state.shots.push({x:state.player.x+20,y:state.player.y,vx:kind==='torpedo'?5.5:6.5,kind});sfx('shoot');
-if(state.vehicleAmmo[state.activeVehicleIndex]===0)message('AMMO EMPTY! SWITCH VEHICLES WITH V OR CHANGE VEHICLE.');
+
 }
 
 function deploy(type){
@@ -409,7 +409,7 @@ state.enemies.forEach(e=>{if(!e.ally&&Math.abs(s.x-e.x)<22&&Math.abs(s.y-e.y)<17
 state.shots=state.shots.filter(s=>s.x<650);
 state.enemies=state.enemies.filter(e=>e.ally?e.x<=655:e.hp>0);
 if(state.enemies.every(e=>e.ally)||state.enemies.filter(e=>!e.ally).length===0){finish(true);return}
-const hp=document.getElementById('hp'),sc=document.getElementById('score'),co=document.getElementById('coins');if(hp)hp.textContent=Math.ceil(p.hp);if(sc)sc.textContent=state.score;if(co)co.textContent=state.coins;const ammoEl=document.getElementById('ammo');if(ammoEl)ammoEl.textContent=state.vehicleAmmo[state.activeVehicleIndex]??state.maxVehicleAmmo;
+const hp=document.getElementById('hp'),sc=document.getElementById('score'),co=document.getElementById('coins');if(hp)hp.textContent=Math.ceil(p.hp);if(sc)sc.textContent=state.score;if(co)co.textContent=state.coins;const ammoEl=document.getElementById('ammo');if(ammoEl)ammoEl.textContent='∞';
 requestAnimationFrame(loop);
 }
 screen.addEventListener('click',function(e){
